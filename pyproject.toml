@@ -1,0 +1,8 @@
+[project]
+name = "pundit-backend"
+version = "1.0.0"
+description = "PundIt: a football prediction league API (FastAPI) where users try to beat a Poisson model"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
