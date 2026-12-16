@@ -1,0 +1,52 @@
+"""
+Fills an empty database with the 20 clubs and a full season of fixtures.
+
+The clubs are inspired by real Premier League clubs and details inspired by FotMobs style
+
+It runs every time the app starts but does nothing if the teams are already there.
+Because every deploy builds a new EC2 server that connects tothe same RDS database, 
+dont want the clubs added twice.
+
+Gameweeks 1-14 are dated in the past and get simulated results, so the Model has
+form to learn from. Gameweek 15 onwards is in the future and open for predictions.
+"""
+import math
+import random
+from datetime import timedelta
+from sqlalchemy.orm import Session
+from . import models
+
+# The 20 fictional clubs, read by position in this order. real_name is stored but never returned
+FIELDS = ("name", "short_name", "real_name", "city", "stadium", "capacity", "surface", "colour")
+CLUBS = [
+    ["Highbury Cannons", "HBC", "Arsenal", "London", "Cannon Park", 60000, "Hybrid grass", "#DB0007"],
+    ["Midlands Claret", "MDC", "Aston Villa", "Birmingham", "Claret Park", 42000, "Hybrid grass", "#670E36"],
+    ["South Coast Cherries", "SCC", "Bournemouth", "Bournemouth", "Cherry Lane", 11000, "Hybrid grass","#DA291C"],
+    ["Thames Bees", "THB", "Brentford", "London", "Hive Stadium", 17000, "Hybrid grass", "#E30613"],
+    ["Seaside Gulls", "SSG", "Brighton & Hove Albion", "Brighton", "Gull Bay Stadium", 31000, "Hybrid grass",
+     "#0057B8"],
+    ["Blue Lions", "BLL", "Chelsea", "London", "Lion's Bridge", 40000, "Hybrid grass", "#034694"],
+    ["Sky Elephants", "SKE", "Coventry City", "Coventry", "Elephant Arena", 32000, "Hybrid grass", "#59CBE8"],
+    ["South London Eagles", "SLE", "Crystal Palace", "London", "Eagle's Nest", 25000, "Hybrid grass", "#1B458F"],
+    ["Mersey Toffees", "MRT", "Everton", "Liverpool", "Dockside Stadium", 52000, "Hybrid grass", "#003399"],
+    ["Riverside Cottagers", "RVC", "Fulham", "London", "The Riverside Cottage", 29000, "Hybrid grass", "#CC0000"],
+    ["Humber Tigers", "HMT", "Hull City", "Hull", "Tiger Den", 25000, "Hybrid grass", "#F5A12D"],
+    ["East Anglia Tractors", "EAT", "Ipswich Town", "Ipswich", "Tractor Field", 30000, "Hybrid grass", "#0044A9"],
+    ["Yorkshire Whites", "YKW", "Leeds United", "Leeds", "White Rose Ground", 37000, "Hybrid grass", "#FFCD00"],
+    ["Merseyside Reds", "MSR", "Liverpool", "Liverpool", "Red Kop Stadium", 61000, "Hybrid grass", "#C8102E"],
+    ["Manchester Skyline", "MSK", "Manchester City", "Manchester", "Skyline Arena", 61000, "Hybrid grass", "#6CABDD"],
+    ["Manchester Devils", "MDV", "Manchester United", "Manchester", "Devil's Theatre", 74000, "Hybrid grass",
+     "#DA291C"],
+    ["Tyneside Magpies", "TYM", "Newcastle United", "Newcastle", "Magpie Park", 52000, "Hybrid grass", "#241F20"],
+    ["Trent Foresters", "TRF", "Nottingham Forest", "Nottingham", "Trentside Ground", 30000, "Hybrid grass", "#DD0000"],
+    ["Wearside Cats", "WSC", "Sunderland", "Sunderland", "Wearside Lights", 49000, "Hybrid grass", "#EB172B"],
+    ["Lilywhite Cockerels", "LWC", "Tottenham Hotspur", "London", "Cockerel Stadium", 62000, "Hybrid grass", "#132257"],
+]
+
+# Strength from 1 to 5, used to make the seeded past results realistic 
+RATINGS = {
+    "HBC": 5, "MSR": 5, "MSK": 5, "BLL": 4, "MDC": 4, "TYM": 4, "MDV": 4, "LWC": 4,
+    "SSG": 3, "THB": 3, "SCC": 3, "SLE": 3, "MRT": 3, "RVC": 3, "TRF": 3, "YKW": 3,
+    "SKE": 2, "HMT": 2, "EAT": 2, "WSC": 2,
+}
+
