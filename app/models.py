@@ -9,9 +9,11 @@ from .database import Base
 SCHEDULED = "scheduled"     # Match.status before the admin enters the result
 FINISHED = "finished"       # Match.status once it has a result
 
+
 def utcnow() -> datetime:
     # The current time in UTC
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
 
 class Team(Base):
     __tablename__ = "teams"
@@ -24,6 +26,7 @@ class Team(Base):
     capacity = Column(Integer, nullable=False)
     surface = Column(String(30), nullable=False)
     colour = Column(String(7), nullable=False) 
+
 
 class Match(Base):
     __tablename__ = "matches"
@@ -48,6 +51,7 @@ class Match(Base):
         # No new, edited or deleted predictions once the match has kicked off or has a result
         return self.finished or self.kickoff <= utcnow()
 
+
 class Prediction(Base):
     __tablename__ = "predictions"
     # One prediction per user per match, duplicates are rejected by the database
@@ -59,4 +63,4 @@ class Prediction(Base):
     away_score = Column(Integer, nullable=False)
 
     match = relationship("Match", back_populates="predictions")
-    
+
