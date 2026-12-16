@@ -25,7 +25,7 @@ class Team(Base):
     stadium = Column(String(80), nullable=False)
     capacity = Column(Integer, nullable=False)
     surface = Column(String(30), nullable=False)
-    colour = Column(String(7), nullable=False) 
+    colour = Column(String(7), nullable=False)
 
 
 class Match(Base):
@@ -34,9 +34,9 @@ class Match(Base):
     gameweek = Column(Integer, nullable=False, index=True)
     home_team_id = Column(Integer, ForeignKey("teams.id"), nullable=False)
     away_team_id = Column(Integer, ForeignKey("teams.id"), nullable=False)
-    kickoff = Column(DateTime, nullable=False) # UTC
-    home_score = Column(Integer, nullable=True) # Null until the admin enters result
-    away_score = Column(Integer, nullable=True) 
+    kickoff = Column(DateTime, nullable=False)  # UTC
+    home_score = Column(Integer, nullable=True)  # Null until the admin enters result
+    away_score = Column(Integer, nullable=True)
     status = Column(String(20), nullable=False, default=SCHEDULED, index=True)
     home_team = relationship("Team", foreign_keys=[home_team_id], lazy="joined")
     away_team = relationship("Team", foreign_keys=[away_team_id], lazy="joined")
@@ -63,4 +63,3 @@ class Prediction(Base):
     away_score = Column(Integer, nullable=False)
 
     match = relationship("Match", back_populates="predictions")
-
