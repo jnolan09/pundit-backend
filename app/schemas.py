@@ -111,7 +111,7 @@ class PredictionCreate(BaseModel):
     away_score: int = Score
 
 
-class PredicitonUpdate(BaseModel):
+class PredictionUpdate(BaseModel):
     home_score: int = Score
     away_score: int = Score
 
