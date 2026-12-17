@@ -84,3 +84,74 @@ def with_points(prediction: models.Prediction) -> schemas.PredicitionOut:
         out.points = library.points(prediction.home_score, prediction.away_score,
                                     match.home_score, match.away_score)
     return out
+
+
+# General
+@app.get("/")
+def root():
+    return {"message": "Welcome to PundIt. Can you beat the Model?", "docs": "/docs"}
+
+
+# Teams
+@app.get("/teams", response_model=List[schemas.TeamOut])
+def list_teams(db: Session = Depends(get_db)):
+    return crud.get_teams(db)
+
+
+@app.get("/teams/{team_id}", response_model=schemas.TeamOut)
+def get_team(team_id: int, db: Session = Depends(get_db)):
+    team = crud.get_teams(db, team_id)
+    if team is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    return team
+
+
+# Matches
+@app.get("/matches", respons_model=List[schemas.MatchOut])
+def list_matches(gameweek: Optional[int] = Query(None, ge=1, le=38),
+                 finished: Optional[bool] = None,
+                 db: Session = Depends(get_db)):
+    return crud.get_matches(db, gameweek=gameweek, finished=finished)
+
+
+@app.get("/matches/{match_id}", response_model=schemas.MatchOut)
+def get_match(match_id: int, db: Session = Depends(get_db)):
+    return match_or_404(db, match_id)
+
+
+@app.get("/matches/{match_id}/votes", respons_model=schemas.Votes)
+def get_votes(match_id: int, db: Session = Depends(get_db)):
+    match_or_404(db, match_id)
+    return crud.get_votes(db, match_id)
+
+
+@app.get("/matches/{match_id}/model", response_model=schemas.ModelPrediction)
+def get_model_prediction(match_id: int, db: Session = Depends(get_db)):
+    match = match_or_404(db, match_id)
+    pick = library.pick_for(crud.to_match_data(match), crud.all_match_data(db))
+    return schemas.ModelPrediction(
+        match_id=match_id, home_score=pick.home_goals, away_score=pick.away_goals,
+        home_win=pick.home_win, draw=pick.draw, away_win=pick.away_win,
+        expected_home=pick.expected_home, expected_away=pick.expected_away,
+    )
+
+
+# Admin
+@app.get("/admin/matches", response_model=schemas.MatchOut, status_code=201, dependencies=[Depends(require_admin)])
+def create_match(match: schemas.MatchCreate, db: Session = Depends(get_db)):
+    for team_id in (match.home_team_id, match.away_team_id):
+        if crud.get_teams(db, team_id) is None:
+            raise HTTPException(status_code=404, detail=f"Team {team_id} not found")
+    db_match = crud.create_match(db, match)
+    log.info("ADMIN created match %s: team %s v team %s, gameweek %s, kick-off %s",
+             db_match.id, match.home_team_id, match.away_team_id, match.gameweek, match.kickoff)
+    return db_match
+
+
+@app.get("/admin/matches/{matche_id}/result", response_model=schemas.MatchOut,
+         dependencies=[Depends(require_admin)])
+def enter_result(match_id: int, result: schemas.MatchResult, db: Session = Depends(get_db)):
+    match = match_or_404(db, match_id)
+    db_match = crud.set_result(db, match, result)
+    log.info("ADMIN entered a result for match %s: %s-%s", match_id, result.home_score, result.away_score)
+    return db_match
