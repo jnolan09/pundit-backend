@@ -51,7 +51,6 @@ RATINGS = {
 }
 
 PAST_GAMEWEEKS = 15
-FIRST_OPEN_IN_DAYS = 2
 # Kick offs inside a gameweek (10 matches):
 # Sat 12:30, five at Sat 15:00, Sat 17:30, Sat 20:00, Sun 14:00, Sun 16:30
 SLOTS = (

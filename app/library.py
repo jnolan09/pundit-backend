@@ -56,7 +56,7 @@ class ModelPick:
     home_win: float  # Percentages, adding up to about 100
     draw: float
     away_win: float
-    excepted_home: float  # Expected goals (lambda) for each side
+    expected_home: float  # Expected goals (lambda) for each side
     expected_away: float
 
 
@@ -148,7 +148,7 @@ def predict(home_id: int, away_id: int, history: Iterable[MatchData]) -> ModelPi
         home_win=round(100 * home_win / total, 1),
         draw=round(100 * draw / total, 1),
         away_win=round(100 * away_win / total, 1),
-        excepted_home=round(exp_home, 2),
+        expected_home=round(exp_home, 2),
         expected_away=round(exp_away, 2),
     )
 
@@ -169,7 +169,7 @@ def _record(row: Standing, pts: int) -> None:
         row.right_result += 1
 
 
-def leaderbaord(predictions: Iterable[PredictionData], matches: List[MatchData]) -> List[Standing]:
+def leaderboard(predictions: Iterable[PredictionData], matches: List[MatchData]) -> List[Standing]:
     """
     Every user plus the Model, sorted by points, then exact scores, then name.
 

@@ -116,7 +116,7 @@ class PredictionUpdate(BaseModel):
     away_score: int = Score
 
 
-class PredicitionOut(BaseModel):
+class PredictionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     username: str
@@ -133,6 +133,6 @@ class LeaderboardRow(BaseModel):
     name: str
     points: int
     exact: int
-    right_results: int
+    right_result: int
     played: int
     is_model: bool

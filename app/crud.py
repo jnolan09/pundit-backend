@@ -132,4 +132,4 @@ def get_leaderboard(db: Session) -> List[library.Standing]:
                      models.Prediction.home_score, models.Prediction.away_score)
             .join(models.Match, models.Prediction.match_id == models.Match.id).all())
     predictions = [library.PredictionData(*row) for row in rows]
-    return library.leaderbaord(predictions, all_match_data(db))
+    return library.leaderboard(predictions, all_match_data(db))

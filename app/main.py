@@ -23,7 +23,7 @@ from .database import Base, SessionLocal, engine, get_db
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
-    handlers=[logging.FileHandler("sever.log"), logging.StreamHandler()]
+    handlers=[logging.FileHandler("server.log"), logging.StreamHandler()]
 )
 log = logging.getLogger("pundit")
 logging.getLogger("httpx").setLevel(logging.WARNING)  # Keep the test clients request out of server.log
@@ -80,8 +80,8 @@ def check_open(match: models.Match) -> None:
         raise HTTPException(status_code=403, detail="Predictions for this match are closed")
 
 
-def with_points(prediction: models.Prediction) -> schemas.PredicitionOut:
-    out = schemas.PredicitionOut.model_validate(prediction)
+def with_points(prediction: models.Prediction) -> schemas.PredictionOut:
+    out = schemas.PredictionOut.model_validate(prediction)
     match = prediction.match
     if match is not None and match.finished:
         out.points = library.points(prediction.home_score, prediction.away_score,
@@ -103,14 +103,14 @@ def list_teams(db: Session = Depends(get_db)):
 
 @app.get("/teams/{team_id}", response_model=schemas.TeamOut)
 def get_team(team_id: int, db: Session = Depends(get_db)):
-    team = crud.get_teams(db, team_id)
+    team = crud.get_team(db, team_id)
     if team is None:
         raise HTTPException(status_code=404, detail="Team not found")
     return team
 
 
 # Matches
-@app.get("/matches", respons_model=List[schemas.MatchOut])
+@app.get("/matches", response_model=List[schemas.MatchOut])
 def list_matches(gameweek: Optional[int] = Query(None, ge=1, le=38),
                  finished: Optional[bool] = None,
                  db: Session = Depends(get_db)):
@@ -122,7 +122,7 @@ def get_match(match_id: int, db: Session = Depends(get_db)):
     return match_or_404(db, match_id)
 
 
-@app.get("/matches/{match_id}/votes", respons_model=schemas.Votes)
+@app.get("/matches/{match_id}/votes", response_model=schemas.Votes)
 def get_votes(match_id: int, db: Session = Depends(get_db)):
     match_or_404(db, match_id)
     return crud.get_votes(db, match_id)
@@ -145,7 +145,7 @@ def get_model_prediction(match_id: int, db: Session = Depends(get_db)):
 @app.post("/admin/matches", response_model=schemas.MatchOut, status_code=201, dependencies=[Depends(require_admin)])
 def create_match(match: schemas.MatchCreate, db: Session = Depends(get_db)):
     for team_id in (match.home_team_id, match.away_team_id):
-        if crud.get_teams(db, team_id) is None:
+        if crud.get_team(db, team_id) is None:
             raise HTTPException(status_code=404, detail=f"Team {team_id} not found")
     db_match = crud.create_match(db, match)
     log.info("ADMIN created match %s: team %s v team %s, gameweek %s, kick-off %s",
@@ -153,7 +153,7 @@ def create_match(match: schemas.MatchCreate, db: Session = Depends(get_db)):
     return db_match
 
 
-@app.get("/admin/matches/{matche_id}/result", response_model=schemas.MatchOut,
+@app.put("/admin/matches/{match_id}/result", response_model=schemas.MatchOut,
          dependencies=[Depends(require_admin)])
 def enter_result(match_id: int, result: schemas.MatchResult, db: Session = Depends(get_db)):
     match = match_or_404(db, match_id)
@@ -163,13 +163,13 @@ def enter_result(match_id: int, result: schemas.MatchResult, db: Session = Depen
 
 
 # Predictions (CRUD)
-@app.get("/predictions", response_model=List[schemas.PredicitionOut])
+@app.get("/predictions", response_model=List[schemas.PredictionOut])
 def list_predictions(username: Optional[str] = None, match_id: Optional[int] = None,
                      db: Session = Depends(get_db)):
     return [with_points(p) for p in crud.get_predictions(db, username=username, match_id=match_id)]
 
 
-@app.get("/predictions{prediction_id}", response_model=schemas.PredicitionOut)
+@app.get("/predictions/{prediction_id}", response_model=schemas.PredictionOut)
 def get_prediction(prediction_id: int, db: Session = Depends(get_db)):
     return with_points(prediction_or_404(db, prediction_id))
 
@@ -191,8 +191,8 @@ def create_prediction(prediction: schemas.PredictionCreate, db: Session = Depend
     return with_points(db_prediction)
 
 
-@app.put("/predictions/{prediction_id}", response_model=schemas.PredicitionOut)
-def update_prediction(prediction_id: int, changes: schemas.PredicitionUpdate, db: Session = Depends(get_db)):
+@app.put("/predictions/{prediction_id}", response_model=schemas.PredictionOut)
+def update_prediction(prediction_id: int, changes: schemas.PredictionUpdate, db: Session = Depends(get_db)):
     db_prediction = prediction_or_404(db, prediction_id)
     check_open(db_prediction.match)
     db_prediction = crud.update_prediction(db, db_prediction, changes)
