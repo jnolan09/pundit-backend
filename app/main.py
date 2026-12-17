@@ -120,7 +120,7 @@ def list_matches(gameweek: Optional[int] = Query(None, ge=1, le=38),
 @app.get("/matches/{match_id}", response_model=schemas.MatchOut)
 def get_match(match_id: int, db: Session = Depends(get_db)):
     return match_or_404(db, match_id)
-+
+
 
 @app.get("/matches/{match_id}/votes", respons_model=schemas.Votes)
 def get_votes(match_id: int, db: Session = Depends(get_db)):
@@ -141,7 +141,7 @@ def get_model_prediction(match_id: int, db: Session = Depends(get_db)):
 
 
 # Admin
-# Admin only: Depends runs the key check before the route 
+# Admin only: Depends runs the key check before the route
 @app.post("/admin/matches", response_model=schemas.MatchOut, status_code=201, dependencies=[Depends(require_admin)])
 def create_match(match: schemas.MatchCreate, db: Session = Depends(get_db)):
     for team_id in (match.home_team_id, match.away_team_id):
