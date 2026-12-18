@@ -106,7 +106,10 @@ def seed(db: Session) -> None:
     if days_to_saturday < 2:
         days_to_saturday += 7
     first_open = today + timedelta(days=days_to_saturday)
-    for index, pairs in enumerate(round_robin(sorted(ratings)), start=1):
+    # Remaining season (38 gameweeks)
+    first_half = round_robin(sorted(ratings))
+    season = first_half + [[(away, home) for home, away in pairs] for pairs in first_half]
+    for index, pairs in enumerate(season, start=1):
         week_start = first_open + timedelta(weeks=index - PAST_GAMEWEEKS - 1)
         for slot, (home, away) in zip(SLOTS, pairs):
             match = models.Match(gameweek=index, home_team_id=home, away_team_id=away, kickoff=week_start + slot)
